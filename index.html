@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Color Guess</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100vh;
+  overflow: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Light theme overrides */
+body.light {
+  background: linear-gradient(180deg, #f7fbff 0%, #eaf2ff 100%);
+  color: #0b1630;
+}
+
+/* Start Screen */
+#startScreen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(5px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+body.light #startScreen {
+  background: rgba(255,255,255,0.85);
+  color: #0b1630;
+}
+#startScreen h1 {
+  font-size: 36px;
+  margin-bottom: 50px;
+  color: #fff;
+  text-shadow: 0 0 5px #0ff, 0 0 10px #0ff;
+}
+body.light #startScreen h1 {
+  color: #0b1630;
+  text-shadow: none;
+}
+#startScreen button#playBtn {
+  padding: 20px 60px;
+  font-size: 26px;
+  font-weight: bold;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+body.light #startScreen button#playBtn {
+  border-color: #0b1630;
+  background: #0b1630;
+  color: #fff;
+}
+#startScreen button#playBtn:hover {
+  box-shadow: 0 0 20px #fff, 0 0 40px #fff;
+}
+
+/* Mode Select */
+#modeSelect {
+  display: none;
+  gap: 10px;
+  margin-top: 20px;
+  flex-direction: column;
+}
+#modeSelect button {
+  padding: 12px 25px;
+  font-weight: bold;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.3s ease;
+}
+
+/* Neon Mode Colors */
+#modeSelect button.easy { 
+  background: #00ff00; 
+  color:#fff; 
+  text-shadow: 0 0 5px #fff, 0 0 10px #fff;
+  box-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00 inset;
+}
+#modeSelect button.normal { 
+  background: #00f0ff; 
+  color:#fff; 
+  text-shadow: 0 0 5px #fff, 0 0 10px #fff;
+  box-shadow: 0 0 10px #00f0ff, 0 0 20px #00f0ff inset;
+}
+#modeSelect button.hard { 
+  background: #ff4d4d; 
+  color:#fff; 
+  text-shadow: 0 0 5px #fff, 0 0 10px #fff;
+  box-shadow: 0 0 10px #ff4d4d, 0 0 20px #ff4d4d inset;
+}
+#modeSelect button.ultra { 
+  background: #ff0000; 
+  color:#fff; 
+  text-shadow: 0 0 5px #fff, 0 0 10px #fff;
+  box-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000 inset;
+}
+#modeSelect button:hover { transform: scale(1.1); }
+
+/* Color Box */
+#colorBox {
+  width: 200px;
+  height: 200px;
+  border-radius: 20px;
+  margin: 20px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.6);
+}
+
+/* Answer Buttons */
+.btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.btns button {
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btns button:hover { transform: scale(1.05); box-shadow: 0 0 8px #0ff; }
+
+/* Color Classes */
+.red { background: #ff0000; color:#fff; }
+.green { background: #00ff00; color:#000; }
+.blue { background: #0000ff; color:#fff; }
+.yellow { background: #ffff00; color:#000; }
+.orange { background: #ffa500; color:#000; }
+.purple { background: #800080; color:#fff; }
+.pink { background: #ffc0cb; color:#000; }
+.cyan { background: #00ffff; color:#000; }
+
+/* Game Info */
+#score, #timer, #level, #highScore { font-size: 18px; margin: 5px; font-weight: bold; text-shadow: 0 0 5px #fff; }
+body.light #score, body.light #timer, body.light #level, body.light #highScore { text-shadow: none; }
+
+/* Controls */
+#gameControls {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 20px;
+}
+#leftControls {
+  display: flex;
+  align-items: center;
+}
+#rightControls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#gameControls button {
+  padding: 12px 20px;
+  font-size: 22px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  background: #fff;
+  color: #000;
+  transition: all 0.3s ease;
+}
+body.light #gameControls button { background: #0b1630; color: #fff; }
+#gameControls button:hover { box-shadow: 0 0 15px #fff, 0 0 30px #fff; }
+
+/* Game Over Modal */
+#gameOverModal {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.8);
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  color: #fff;
+  text-align: center;
+}
+body.light #gameOverModal { background: rgba(0,0,0,0.6); color: #0b1630; }
+#gameOverModal h1 { font-size: 28px; margin-bottom: 15px; }
+#gameOverModal p { font-weight: bold; font-size: 20px; margin-bottom: 20px; }
+#gameOverModal button {
+  background: #fff; color: #000; font-weight: bold;
+  padding: 15px 30px; border-radius: 12px;
+  font-size: 18px;
+  box-shadow: 0 0 10px #fff, 0 0 20px #0ff;
+  cursor: pointer;
+}
+body.light #gameOverModal button { background: #0b1630; color: #fff; box-shadow: none; }
+#gameOverModal button:hover { box-shadow: 0 0 20px #fff, 0 0 40px #0ff; }
+
+/* Settings */
+#settingsBtn { position: fixed; top: 10px; left: 10px; font-size: 32px; cursor: pointer; z-index: 200; display: block; }
+#settingsPopup {
+  position: fixed;
+  top: 50px; left: 10px;
+  width: 250px; height: 250px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 20px #0ff, 0 0 40px #0ff, 0 0 60px #0ff inset;
+  color: #000;
+  font-weight: bold;
+  text-align: center;
+  z-index: 201;
+  animation: neonGlow 1.5s infinite alternate;
+}
+body.light #settingsPopup { box-shadow: 0 0 10px rgba(0,0,0,0.08); }
+@keyframes neonGlow {
+  0% { box-shadow: 0 0 10px #0ff, 0 0 20px #0ff, 0 0 30px #0ff inset; }
+  100% { box-shadow: 0 0 25px #0ff, 0 0 50px #0ff, 0 0 60px #0ff inset; }
+}
+#settingsPopup button {
+  padding: 10px; font-size: 16px;
+  border-radius: 12px; border: none;
+  cursor: pointer; background: #0ff;
+  color: #000; font-weight: bold;
+}
+#settingsPopup button:hover { box-shadow: 0 0 10px #fff; }
+#authorDetail {
+  background: #00f0ff1a; color: #000;
+  padding: 10px; border-radius: 12px;
+  display: none; box-shadow: 0 0 10px #0ff;
+}
+#closeSettings {
+  position: absolute;
+  top: 5px; right: 5px;
+  font-size: 20px; cursor: pointer;
+  padding: 2px 6px;
+  background: #f00; color: #fff;
+  border-radius: 6px;
+}
+</style>
+</head>
+<body>
+
+<div id="settingsBtn" onclick="playClickSound(settingsSound); toggleSettings()">⚙️</div>
+<div id="settingsPopup">
+  <div id="closeSettings" onclick="playClickSound(settingsSound); toggleSettings()">❌</div>
+  <button onclick="toggleSound()">🔊 Sound</button>
+  <button onclick="toggleTheme()">🌓 Theme</button>
+  <button onclick="showAuthor()">👤 Author</button>
+  <div id="authorDetail"></div>
+</div>
+
+<div id="startScreen">
+  <h1>🎨 Colour Guess</h1>
+  <button id="playBtn" onclick="playClickSound(playSound); playClick()">Play</button>
+  <div id="modeSelect">
+    <button class="easy" onclick="playClickSound(selectSound); startGame('easy',true)">Easy</button>
+    <button class="normal" onclick="playClickSound(selectSound); startGame('normal',true)">Normal</button>
+    <button class="hard" onclick="playClickSound(selectSound); startGame('hard',true)">Hard</button>
+    <button class="ultra" onclick="playClickSound(selectSound); startGame('ultra',true)">Ultra Hard</button>
+  </div>
+</div>
+
+<div id="gameControls" style="display:none;">
+  <div id="leftControls">
+    <button onclick="playClickSound(clickSound); backToModeSelect()">⬅️</button>
+  </div>
+  <div id="rightControls">
+    <button onclick="playClickSound(clickSound); handleGameControl('restart')">🔁</button>
+    <button onclick="playClickSound(clickSound); handleGameControl('pause')">▶️</button>
+  </div>
+</div>
+<div id="highScore">Highest Score: 0</div>
+<div id="level">Mode: Easy</div>
+<div id="score">Score: 0</div>
+<div id="timer">Time: 5</div>
+<div id="colorBox"></div>
+<div class="btns" id="btnContainer"></div>
+
+<div id="gameOverModal">
+  <h1>⏰ Time's up! Game Over</h1>
+  <p id="finalScore">Your Score: 0</p>
+  <button onclick="playClickSound(gameOverSound); closeGameOver()">Restart</button>
+</div>
+
+<script>
+let playSound = new Audio('play.mp3');
+let selectSound = new Audio('select.mp3');
+let clickSound = new Audio('click.mp3');
+let gameOverSound = new Audio('gameover.mp3');
+let settingsSound = new Audio('click.mp3'); 
+let isSoundOn = true;
+
+// Prevent multiple game-over sounds
+let isGameOverSoundPlaying = false;
+
+function playClickSound(audio){
+  if(isSoundOn){
+    try {
+      // Use clone for UI clicks so they can overlap
+      let s = audio.cloneNode();
+      s.currentTime = 0;
+      s.play().catch(()=>{});
+    } catch(e){}
+  }
+}
+
+// Game variables
+let currentMode={}, score=0, highScore=0, timeLeft=5, timer=null, isPaused=false, currentColor="";
+const modes = {
+  easy: {time:5, colors:["#ff0000","#00ff00","#0000ff","#ffff00"], label:"Easy", bg:"#00ff00", text:"#ffffff"},
+  normal: {time:4, colors:["#ff0000","#00ff00","#0000ff","#ffff00","#ffa500","#800080"], label:"Normal", bg:"#00f0ff", text:"#ffffff"},
+  hard: {time:2, colors:["#ff0000","#00ff00","#0000ff","#ffff00","#ffa500","#800080","#ffc0cb","#00ffff"], label:"Hard", bg:"#ff4d4d", text:"#ffffff"},
+  ultra: {time:1, colors:["#ff0000","#00ff00","#0000ff","#ffff00","#ffa500","#800080","#ffc0cb","#00ffff"], label:"Ultra Hard", bg:"#ff0000", text:"#ffffff"}
+};
+
+highScore=parseInt(localStorage.getItem('highScore'))||0;
+document.getElementById("highScore").innerText="Highest Score: "+highScore;
+
+function playClick(){
+  document.getElementById('playBtn').style.display='none';
+  document.getElementById('modeSelect').style.display='flex';
+  document.getElementById("settingsBtn").style.display="block";
+}
+
+function startGame(mode,playS){
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('gameControls').style.display='flex';
+  document.getElementById("settingsBtn").style.display="none";
+  currentMode=modes[mode];
+
+  // IMPORTANT: don't set inline body styles that override theme class.
+  // If user has light theme active, keep it. Ensure body doesn't get forced to dark.
+  // Remove any inline background/color assignment.
+
+  // Update mode text
+  document.getElementById("level").innerText="Mode: "+currentMode.label;
+  score=0; document.getElementById("score").innerText="Score: "+score;
+  isPaused=false;
+  localStorage.setItem('lastMode', mode);
+  newRound();
+}
+
+function renderButtons(){ 
+  const c=document.getElementById("btnContainer"); 
+  c.innerHTML=""; 
+  currentMode.colors.forEach(clr=>{
+    let b=document.createElement("button"); 
+    let name=clr==="#ff0000"?"Red":clr==="#00ff00"?"Green":clr==="#0000ff"?"Blue":clr==="#ffff00"?"Yellow":clr==="#ffa500"?"Orange":clr==="#800080"?"Purple":clr==="#ffc0cb"?"Pink":"Cyan";
+    b.className=name.toLowerCase();
+    b.innerText=name;
+    b.onclick=()=>{ guess(clr); }; 
+    c.appendChild(b); 
+  }); 
+}
+
+function newRound(){ 
+  if(isPaused) return; 
+  // clear previous timer to avoid duplicate timers
+  if(timer) clearInterval(timer);
+  currentColor=currentMode.colors[Math.floor(Math.random()*currentMode.colors.length)]; 
+  document.getElementById("colorBox").style.background=currentColor; 
+  renderButtons(); 
+  timeLeft=currentMode.time; 
+  document.getElementById("timer").innerText="Time: "+timeLeft; 
+  timer=setInterval(()=>{
+    if(isPaused) return; 
+    timeLeft--; 
+    document.getElementById("timer").innerText="Time: "+timeLeft; 
+    if(timeLeft<=0){
+      clearInterval(timer);
+      timer = null;
+      gameOver();
+    }
+  },1000); 
+}
+
+function guess(color){ 
+  if(isPaused) return; 
+  if(color===currentColor){score+=10;} else{score-=5;} 
+  if(score>highScore){highScore=score;localStorage.setItem('highScore',highScore);} 
+  document.getElementById("highScore").innerText="Highest Score: "+highScore; 
+  document.getElementById("score").innerText="Score: "+score; 
+  newRound(); 
+}
+
+function handleGameControl(type){ if(type==='restart') restartGame(); else if(type==='pause') pauseGame(); }
+function restartGame(){ 
+  score=0; 
+  document.getElementById("score").innerText="Score: "+score; 
+  isPaused=false; 
+  // ensure any running timer cleared then start fresh
+  if(timer) clearInterval(timer);
+  timer = null;
+  newRound(); 
+}
+function pauseGame(){ isPaused=!isPaused; if(!isPaused) newRound(); }
+function backToModeSelect(){
+  clearInterval(timer);
+  timer = null;
+  isPaused = true;
+  document.getElementById('gameControls').style.display='none';
+  document.getElementById('startScreen').style.display='flex';
+  document.getElementById('playBtn').style.display='none';
+  document.getElementById('modeSelect').style.display='flex';
+  document.getElementById("settingsBtn").style.display="block";
+}
+
+function gameOver(){ 
+  // Play game over sound only once (use a flag)
+  if(isSoundOn && !isGameOverSoundPlaying){
+    isGameOverSoundPlaying = true;
+    try {
+      gameOverSound.pause();
+      gameOverSound.currentTime = 0;
+      gameOverSound.play().catch(()=>{});
+    } catch(e){}
+  }
+  document.getElementById("finalScore").innerText="Your Score: "+score; 
+  document.getElementById("gameOverModal").style.display="flex"; 
+}
+function closeGameOver(){ 
+  document.getElementById("gameOverModal").style.display="none"; 
+  // reset game over sound state so it can play next time
+  try {
+    gameOverSound.pause();
+    gameOverSound.currentTime = 0;
+  } catch(e){}
+  isGameOverSoundPlaying = false;
+  restartGame(); 
+}
+
+function toggleSettings(){ const p=document.getElementById("settingsPopup"); p.style.display=p.style.display==="flex"?"none":"flex"; }
+function toggleSound(){ isSoundOn=!isSoundOn; const ad=document.getElementById("authorDetail"); ad.innerText=isSoundOn?"🔊 Sound ON":"🔇 Sound OFF"; ad.style.display="block"; setTimeout(()=>{ad.style.display="none";},1500); }
+// Theme toggle — just toggle the 'light' class on body
+function toggleTheme(){ 
+  document.body.classList.toggle("light"); 
+  const ad=document.getElementById("authorDetail"); 
+  ad.innerText = document.body.classList.contains("light") ? "🌤️ Light Theme" : "🌙 Dark Theme";
+  ad.style.display="block"; setTimeout(()=>{ad.style.display="none";},1200);
+}
+function showAuthor(){ const a=document.getElementById("authorDetail"); a.innerHTML="🌟 <strong>The Author of this game Aalok Choudhary</strong><br>✨ A passionate developer bringing creativity & fun 🎮✨"; a.style.display="block"; setTimeout(()=>{a.style.display="none";},3000);}
+
+window.onload=function(){ 
+  let savedHighScore=localStorage.getItem('highScore'); 
+  if(savedHighScore){ highScore=parseInt(savedHighScore); document.getElementById("highScore").innerText="Highest Score: "+highScore; } 
+  let savedMode=localStorage.getItem('lastMode'); 
+  if(savedMode){ currentMode=modes[savedMode]; document.getElementById("level").innerText="Mode: "+currentMode.label; } 
+
+  // Do NOT force inline background/color here. Respect theme class.
+  // Optionally, if you want to start in light mode based on saved preference, you can:
+  let savedTheme = localStorage.getItem('theme'); // optional
+  if(savedTheme === 'light') document.body.classList.add('light');
+}
+</script>
+</body>
+</html>
